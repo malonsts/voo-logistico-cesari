@@ -1,0 +1,25 @@
+{
+  "name": "Voo Logístico · CESARI",
+  "short_name": "Voo CESARI",
+  "description": "Jogo logístico horizontal com o Mascote Cesari, cenários reais, fases, música e poderes.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0e3a6e",
+  "theme_color": "#0e3a6e",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

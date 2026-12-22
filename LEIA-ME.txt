@@ -1,0 +1,17 @@
+VOO LOGISTICO - CESARI (PWA para iPhone e Android)
+=================================================
+Conteudo desta pasta:
+- index.html      -> O jogo completo (com aviso de nova versao)
+- manifest.json   -> Configura nome, modo horizontal e icone no celular
+- sw.js           -> Faz o jogo funcionar offline e detectar atualizacoes
+- icon-192.png    -> Icone do aplicativo (192x192)
+- icon-512.png    -> Icone do aplicativo (512x512)
+
+COMO PUBLICAR E ATUALIZAR:
+1. Suba esta pasta inteira no Netlify Drop (https://app.netlify.com/drop) ou GitHub Pages.
+2. Quando quiser atualizar o jogo:
+   - Substitua o index.html pela nova versao.
+   - Abra o arquivo sw.js e mude APP_VERSION = "v1" para "v2" (depois "v3", etc.).
+   - Suba a pasta novamente no mesmo site/repositorio.
+3. Assim que qualquer jogador abrir o app instalado, aparecera o aviso amarelo:
+   "Nova versao disponivel! [Atualizar]"
