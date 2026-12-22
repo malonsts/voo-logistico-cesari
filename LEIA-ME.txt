@@ -1,4 +1,4 @@
-VOO LOGISTICO - CESARI (PWA para iPhone e Android)
+VOO DO GALGUINHO (PWA para iPhone e Android)
 =================================================
 Conteudo desta pasta:
 - index.html      -> O jogo completo (com aviso de nova versao)

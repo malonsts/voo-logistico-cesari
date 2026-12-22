@@ -1,6 +1,6 @@
 {
-  "name": "Voo Logístico · CESARI",
-  "short_name": "Voo CESARI",
+  "name": "Voo do Galguinho",
+  "short_name": "Voo do Galguinho",
   "description": "Jogo logístico horizontal com o Mascote Cesari, cenários reais, fases, música e poderes.",
   "start_url": "./index.html",
   "scope": "./",

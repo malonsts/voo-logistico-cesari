@@ -1,5 +1,5 @@
 // Mude o número abaixo (v1 -> v2 -> v3) toda vez que subir uma atualização!
-const APP_VERSION = "v9";
+const APP_VERSION = "v11";
 const CACHE_NAME = "voo-cesari-" + APP_VERSION;
 const FILES_TO_CACHE = [
   "./",
@@ -26,6 +26,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  if (!event.request.url.startsWith(self.location.origin)) return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request);
