@@ -877,6 +877,25 @@
       padding: 3px 12px;
     }
 
+
+    .app.force-vertical {
+      max-width: 440px !important;
+    }
+
+    .app.force-vertical .stage-wrapper {
+      height: min(74dvh, 580px) !important;
+      min-height: 360px !important;
+    }
+
+    .app.force-horizontal {
+      max-width: 980px !important;
+    }
+
+    .app.force-horizontal .stage-wrapper {
+      height: min(64dvh, 440px) !important;
+      min-height: 240px !important;
+    }
+
     .hint {
       text-align: center;
       font-size: 0.78rem;
@@ -1038,7 +1057,7 @@
     <header class="header">
       <div class="title-group">
         <h1>Voo Logístico · CESARI</h1>
-        <p>Modo horizontal · Check-point a cada 15 obstáculos</p>
+        <p>Vertical ou Horizontal · Check-point a cada 15 obstáculos</p>
       </div>
       <button class="profile-chip" id="openProfileBtn" type="button" title="Abrir meu perfil">
         <span class="profile-chip-avatar" id="headerAvatar">🐶</span>
@@ -1106,6 +1125,14 @@
         <div class="volume-row">
           <input class="volume-slider" id="musicVolSlider" type="range" min="0" max="100" value="75" aria-label="Volume da música">
           <span class="volume-val" id="musicVolVal">75%</span>
+        </div>
+      </div>
+      <div class="selector-row">
+        <span class="selector-label">Orientação</span>
+        <div class="chip-group" id="orientGroup">
+          <button class="chip active" type="button" data-orient="auto">🔄 Auto</button>
+          <button class="chip" type="button" data-orient="horizontal">↔️ Horizontal</button>
+          <button class="chip" type="button" data-orient="vertical">↕️ Vertical</button>
         </div>
       </div>
     </section>
@@ -1878,6 +1905,7 @@
       checkpointsInScene = checkpointsTotal % 2;
       bird.y = Math.round((height - groundHeight) * 0.45);
       bird.velocity = 0;
+      screenShake = 0;
       hasShield = true;
       shieldCooldown = 60;
       magnetTimer = 0;
@@ -2021,6 +2049,21 @@
 
     // 6. Atualização
     function update() {
+      // A tremida da câmera diminui sempre, mesmo após morrer (não fica tremendo!)
+      if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - 1.1);
+      }
+      if (gameState === "gameover") {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.16;
+          pt.life -= 1;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+        return;
+      }
       if (gameState === "start") {
         bird.wingPhase += 0.14;
         bird.y = Math.round((height - groundHeight) * 0.45) + Math.sin(bird.wingPhase * 0.55) * 8;
@@ -2176,7 +2219,6 @@
         }
       }
 
-      if (screenShake > 0) screenShake = Math.max(0, screenShake - 0.9);
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.x += pt.vx;
@@ -2689,6 +2731,32 @@
         diffButtons.forEach((b) => b.classList.toggle("active", b === btn));
       });
     });
+
+    const appEl = document.querySelector(".app");
+    const orientButtons = document.querySelectorAll("[data-orient]");
+    function applyOrientation(mode) {
+      appEl.classList.toggle("force-vertical", mode === "vertical");
+      appEl.classList.toggle("force-horizontal", mode === "horizontal");
+      orientButtons.forEach((b) => b.classList.toggle("active", b.dataset.orient === mode));
+      try { localStorage.setItem("cesari_orient_mode", mode); } catch (e) {}
+      if (mode === "horizontal" && screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock("landscape").catch(() => {});
+      } else if (mode === "vertical" && screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock("portrait").catch(() => {});
+      } else if (mode === "auto" && screen.orientation && screen.orientation.unlock) {
+        try { screen.orientation.unlock(); } catch (e) {}
+      }
+      setTimeout(resizeCanvas, 80);
+    }
+
+    orientButtons.forEach((btn) => {
+      btn.addEventListener("click", () => applyOrientation(btn.dataset.orient));
+    });
+
+    try {
+      const savedOrient = localStorage.getItem("cesari_orient_mode");
+      if (savedOrient) applyOrientation(savedOrient);
+    } catch (e) {}
 
     startBtn.addEventListener("click", (e) => { e.stopPropagation(); startGame(); });
     restartBtn.addEventListener("click", (e) => { e.stopPropagation(); startGame(); });
