@@ -4,8 +4,8 @@
   "description": "Jogo logístico horizontal com o Mascote Cesari, cenários reais, fases, música e poderes.",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
-  "orientation": "landscape",
+  "display": "fullscreen",
+  "orientation": "any",
   "background_color": "#0e3a6e",
   "theme_color": "#0e3a6e",
   "icons": [

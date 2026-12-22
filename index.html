@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Voo dos Dutos · CESARI (Horizontal)</title>
   <style>
     * {
@@ -279,7 +279,7 @@
     .stage-wrapper {
       position: relative;
       width: 100%;
-      height: min(68vh, 460px);
+      height: min(72dvh, 480px);
       min-height: 290px;
       border-radius: 24px;
       overflow: hidden;
@@ -709,6 +709,12 @@
     }
 
     #installBtn.hidden { display: none; }
+    #fullscreenBtn {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      border-color: #d1fae5;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #065f46;
+    }
 
     /* Aviso automático para girar o celular para horizontal */
     .rotate-overlay {
@@ -749,9 +755,12 @@
       line-height: 1.45;
     }
 
-    /* Mostra o aviso de girar apenas em celulares em pé (portrait) */
+    /* Rotação automática: jogo se adapta tanto em pé quanto deitado */
+    .rotate-overlay { display: none !important; }
     @media (max-width: 700px) and (orientation: portrait) {
-      .rotate-overlay { display: flex; }
+      body { padding: 8px; }
+      .stage-wrapper { height: calc(100dvh - 86px); min-height: 360px; }
+      .title-group p { display: none; }
     }
 
     /* Modo horizontal compacto para celular (aproveita a tela inteira!) */
@@ -765,7 +774,7 @@
       .stat-label { font-size: 0.48rem; }
       .stat-value { font-size: 0.95rem; }
       .icon-btn, .mute-btn { width: 30px; height: 30px; font-size: 0.85rem; }
-      .stage-wrapper { height: calc(100vh - 58px); min-height: 220px; border-radius: 16px; border-width: 3px; }
+      .stage-wrapper { height: calc(100dvh - 52px); min-height: 200px; border-radius: 14px; border-width: 3px; }
       .hint { display: none; }
       .drawer-menu { top: 44px; max-height: calc(100vh - 54px); overflow-y: auto; }
       .overlay-card { padding: 12px 18px; max-width: 420px; gap: 6px; }
@@ -808,6 +817,7 @@
     }
   </style>
   <meta name="theme-color" content="#0e3a6e">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Voo CESARI">
@@ -834,6 +844,7 @@
         <button class="icon-btn" id="rankBtn" type="button" title="Ver Ranking Top 5" aria-label="Ver Ranking Top 5">🏆</button>
         <button class="icon-btn" id="musicBtn" type="button" title="Ligar/desligar música" aria-label="Ligar ou desligar música">🎵</button>
         <button class="mute-btn" id="muteBtn" type="button" title="Ligar/desligar som" aria-label="Ligar ou desligar som">🔊</button>
+        <button class="icon-btn" id="fullscreenBtn" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
         <button class="icon-btn" id="installBtn" type="button" title="Baixar aplicativo" aria-label="Baixar aplicativo">📲 <span>Baixar</span></button>
         <button class="icon-btn" id="menuToggleBtn" type="button" title="Abrir menu de opções" aria-label="Abrir menu de opções">⚙️ <span>Menu</span></button>
       </div>
@@ -2249,15 +2260,46 @@
       });
     }
 
-    // Tenta travar automaticamente na horizontal ao iniciar (quando o navegador permite)
+    // Tela cheia real (esconde barra do navegador ao abrir o jogo!) + rotação automática
+    const fsBtn = document.getElementById("fullscreenBtn");
+    function enterFullscreen() {
+      const el = document.documentElement;
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(el);
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) {}
+      }
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 200);
+    }
+
+    function toggleFullscreen() {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+        if (exit) { try { exit.call(document); } catch (e) {} }
+      } else {
+        enterFullscreen();
+      }
+    }
+
+    if (fsBtn) {
+      fsBtn.addEventListener("click", toggleFullscreen);
+    }
+
     const sBtn = document.getElementById("startBtn");
     if (sBtn) {
       sBtn.addEventListener("click", () => {
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock("landscape").catch(() => {});
-        }
+        enterFullscreen();
       });
     }
+
+    // Reajusta suavemente o jogo sempre que o celular girar
+    window.addEventListener("orientationchange", () => {
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 180);
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 450);
+    });
   </script>
 </body>
 </html>
