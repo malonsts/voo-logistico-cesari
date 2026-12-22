@@ -1840,13 +1840,61 @@
       }
     }
 
+    // Música alegre exclusiva da primeira tela / menus (só muda quando começar o jogo!)
+    const MENU_TRACK = {
+      bpm: 118,
+      notes: [392, 494, 587, 659, 587, 523, 494, 440],
+      bass:  [131, 131, 196, 196, 147, 147, 196, 196],
+      wave:  "sine"
+    };
+    let currentMusicMode = "menu"; // "menu" | "game"
     let musicVolume = 0.75;
+
+    function startMenuMusic() {
+      if (currentMusicMode === "menu" && musicTimer) return;
+      stopMusic();
+      currentMusicMode = "menu";
+      if (!musicEnabled || !soundEnabled || musicVolume <= 0) return;
+      const ac = ensureAudio();
+      if (!ac) return;
+      const stepMs = Math.round((60 / MENU_TRACK.bpm) * 500);
+      musicTimer = setInterval(() => {
+        if (!musicEnabled || !soundEnabled || musicVolume <= 0 || gameState !== "start") return;
+        const ctxA = ensureAudio();
+        if (!ctxA || ctxA.state !== "running") return;
+        const now = ctxA.currentTime;
+        const dur = (stepMs / 1000) * 0.9;
+        const idx = musicStep % MENU_TRACK.notes.length;
+
+        const osc = ctxA.createOscillator();
+        const g1 = ctxA.createGain();
+        osc.type = MENU_TRACK.wave;
+        osc.frequency.setValueAtTime(MENU_TRACK.notes[idx], now);
+        g1.gain.setValueAtTime(0.075 * musicVolume, now);
+        g1.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g1); g1.connect(ctxA.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+
+        if (idx % 2 === 0) {
+          const bass = ctxA.createOscillator();
+          const g2 = ctxA.createGain();
+          bass.type = "triangle";
+          bass.frequency.setValueAtTime(MENU_TRACK.bass[idx], now);
+          g2.gain.setValueAtTime(0.065 * musicVolume, now);
+          g2.gain.exponentialRampToValueAtTime(0.001, now + dur * 1.7);
+          bass.connect(g2); g2.connect(ctxA.destination);
+          bass.start(now); bass.stop(now + dur * 1.75);
+        }
+        musicStep += 1;
+      }, stepMs);
+    }
     function vibrate(pattern) {
       try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
     }
 
     function startMusic() {
       stopMusic();
+      currentMusicMode = "game";
       if (!musicEnabled || !soundEnabled || musicVolume <= 0 || gameState !== "playing" || isPaused || isCountingDown) return;
       const ac = ensureAudio();
       if (!ac) return;
@@ -3083,7 +3131,7 @@
         const val = parseInt(musicVolSlider.value, 10);
         musicVolume = val / 100;
         if (musicVolVal) musicVolVal.textContent = val + "%";
-        if (musicVolume > 0 && musicEnabled && gameState === "playing" && !isPaused) startMusic();
+        if (musicVolume > 0 && musicEnabled) { if (gameState === "start") startMenuMusic(); else if (gameState === "playing" && !isPaused) startMusic(); }
         if (musicVolume === 0) stopMusic();
       });
     }
@@ -3091,8 +3139,12 @@
     musicBtn.addEventListener("click", () => {
       musicEnabled = !musicEnabled;
       musicBtn.style.opacity = musicEnabled ? "1" : "0.5";
-      if (musicEnabled) startMusic();
-      else stopMusic();
+      if (musicEnabled) {
+        if (gameState === "start") startMenuMusic();
+        else startMusic();
+      } else {
+        stopMusic();
+      }
     });
 
     muteBtn.addEventListener("click", () => {
@@ -3227,6 +3279,19 @@
           setTimeout(resizeCanvas, 80);
         });
       }
+
+      // Inicia a música da primeira tela e libera no primeiro toque (regra dos navegadores)
+      startMenuMusic();
+      const unlockMenuAudio = () => {
+        if (gameState === "start" && musicEnabled && soundEnabled) {
+          ensureAudio();
+          startMenuMusic();
+        }
+        document.removeEventListener("pointerdown", unlockMenuAudio);
+        document.removeEventListener("keydown", unlockMenuAudio);
+      };
+      document.addEventListener("pointerdown", unlockMenuAudio);
+      document.addEventListener("keydown", unlockMenuAudio);
 
       gameLoop();
     });
