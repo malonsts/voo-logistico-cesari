@@ -694,6 +694,85 @@
       #menuToggleBtn span { display: none; }
     }
 
+
+    #installBtn {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      border-color: #dcfce7;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #14532d;
+      width: auto;
+      padding: 0 10px;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      font-family: inherit;
+    }
+
+    #installBtn.hidden { display: none; }
+
+    /* Aviso automático para girar o celular para horizontal */
+    .rotate-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #0b2c59 0%, #0f172a 100%);
+      z-index: 2000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      gap: 16px;
+      color: #f8fafc;
+    }
+
+    .rotate-icon {
+      font-size: 3.4rem;
+      animation: tiltPhone 1.8s ease-in-out infinite;
+    }
+
+    @keyframes tiltPhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+
+    .rotate-overlay h2 {
+      font-size: 1.4rem;
+      color: #fde047;
+      font-weight: 900;
+    }
+
+    .rotate-overlay p {
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      max-width: 280px;
+      line-height: 1.45;
+    }
+
+    /* Mostra o aviso de girar apenas em celulares em pé (portrait) */
+    @media (max-width: 700px) and (orientation: portrait) {
+      .rotate-overlay { display: flex; }
+    }
+
+    /* Modo horizontal compacto para celular (aproveita a tela inteira!) */
+    @media (max-height: 460px) and (orientation: landscape) {
+      body { padding: 4px 8px; justify-content: flex-start; }
+      .app { max-width: 100%; gap: 4px; }
+      .header { padding: 4px 10px; border-radius: 14px; }
+      .title-group h1 { font-size: 0.92rem; }
+      .title-group p { display: none; }
+      .stat-pill { padding: 2px 7px; min-width: 46px; }
+      .stat-label { font-size: 0.48rem; }
+      .stat-value { font-size: 0.95rem; }
+      .icon-btn, .mute-btn { width: 30px; height: 30px; font-size: 0.85rem; }
+      .stage-wrapper { height: calc(100vh - 58px); min-height: 220px; border-radius: 16px; border-width: 3px; }
+      .hint { display: none; }
+      .drawer-menu { top: 44px; max-height: calc(100vh - 54px); overflow-y: auto; }
+      .overlay-card { padding: 12px 18px; max-width: 420px; gap: 6px; }
+      .intro-stage { width: 112px; height: 78px; }
+      .intro-mascot { width: 68px; height: 68px; }
+    }
+
     .update-banner {
       position: fixed;
       bottom: 14px;
@@ -755,6 +834,7 @@
         <button class="icon-btn" id="rankBtn" type="button" title="Ver Ranking Top 5" aria-label="Ver Ranking Top 5">🏆</button>
         <button class="icon-btn" id="musicBtn" type="button" title="Ligar/desligar música" aria-label="Ligar ou desligar música">🎵</button>
         <button class="mute-btn" id="muteBtn" type="button" title="Ligar/desligar som" aria-label="Ligar ou desligar som">🔊</button>
+        <button class="icon-btn" id="installBtn" type="button" title="Baixar aplicativo" aria-label="Baixar aplicativo">📲 <span>Baixar</span></button>
         <button class="icon-btn" id="menuToggleBtn" type="button" title="Abrir menu de opções" aria-label="Abrir menu de opções">⚙️ <span>Menu</span></button>
       </div>
     </header>
@@ -2050,6 +2130,23 @@
       gameLoop();
     });
   </script>
+  <div class="rotate-overlay" id="rotateOverlay" role="status">
+    <div class="rotate-icon">📱</div>
+    <h2>Gire o celular!</h2>
+    <p>O <strong>Voo Logístico · CESARI</strong> foi feito para jogar na <strong>horizontal</strong>. Deite o aparelho para começar!</p>
+  </div>
+
+  <div class="overlay hidden" id="installModal" style="z-index: 1500;">
+    <div class="overlay-card">
+      <h2>📲 Baixar no Celular</h2>
+      <p id="installInstructions">Toque no botão abaixo para instalar o jogo na sua tela inicial e jogar offline:</p>
+      <div class="go-actions">
+        <button class="btn" id="confirmInstallBtn" type="button" style="display:none;">⬇️ Instalar Agora</button>
+        <button class="btn-secondary" id="closeInstallModal" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="update-banner hidden" id="updateBanner" role="status" aria-live="polite">
     <span>✨ Nova versão disponível!</span>
     <button class="update-btn" id="updateNowBtn" type="button">Atualizar</button>
@@ -2096,6 +2193,69 @@
           // Checa silenciosamente por atualizações a cada 30 minutos
           setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
         }).catch(() => {});
+      });
+    }
+  </script>
+
+  <script>
+    // Botão "Baixar App" (Android/Chrome nativo + instruções para iPhone/Safari)
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById("installBtn");
+    const installModal = document.getElementById("installModal");
+    const installInstructions = document.getElementById("installInstructions");
+    const confirmInstallBtn = document.getElementById("confirmInstallBtn");
+    const closeInstallModal = document.getElementById("closeInstallModal");
+
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    if (isStandalone && installBtn) {
+      installBtn.classList.add("hidden");
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn && !isStandalone) installBtn.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (installBtn) installBtn.classList.add("hidden");
+      if (installModal) installModal.classList.add("hidden");
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener("click", () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.finally(() => {
+            deferredInstallPrompt = null;
+          });
+          return;
+        }
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        if (isIOS) {
+          installInstructions.innerHTML = "No <strong>iPhone (Safari)</strong>:<br>1. Toque em <strong>Compartilhar</strong> (quadrado com seta ⬆️)<br>2. Escolha <strong>Adicionar à Tela de Início</strong><br>3. Toque em <strong>Adicionar</strong>!";
+        } else {
+          installInstructions.innerHTML = "No <strong>Android (Chrome)</strong>:<br>1. Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito<br>2. Escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>!";
+        }
+        if (confirmInstallBtn) confirmInstallBtn.style.display = "none";
+        if (installModal) installModal.classList.remove("hidden");
+      });
+    }
+
+    if (closeInstallModal) {
+      closeInstallModal.addEventListener("click", () => {
+        if (installModal) installModal.classList.add("hidden");
+      });
+    }
+
+    // Tenta travar automaticamente na horizontal ao iniciar (quando o navegador permite)
+    const sBtn = document.getElementById("startBtn");
+    if (sBtn) {
+      sBtn.addEventListener("click", () => {
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock("landscape").catch(() => {});
+        }
       });
     }
   </script>
