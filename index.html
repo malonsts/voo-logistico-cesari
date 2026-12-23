@@ -2049,6 +2049,140 @@
       cursor: pointer;
     }
 
+  
+    /* === v29: Menu Opções & Atalhos 100% organizado e sem sobreposição === */
+    #drawerMenu {
+      max-height: 82vh !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px !important;
+      gap: 9px !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #drawerMenu.hidden {
+      display: none !important;
+    }
+    #drawerMenu .drawer-header {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      padding-bottom: 6px !important;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+    }
+    #drawerMenu .drawer-title {
+      font-size: 0.96rem !important;
+      font-weight: 900 !important;
+    }
+    #drawerMenu .quick-bar {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    #drawerMenu .quick-bar #netStatusPill {
+      grid-column: 1 / -1 !important;
+      justify-content: center !important;
+      padding: 6px 10px !important;
+      font-size: 12px !important;
+      border-radius: 10px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    #drawerMenu .quick-bar .icon-btn,
+    #drawerMenu .quick-bar .mute-btn {
+      width: 100% !important;
+      max-width: none !important;
+      min-width: 0 !important;
+      height: auto !important;
+      min-height: 46px !important;
+      padding: 7px 6px !important;
+      margin: 0 !important;
+      border-radius: 12px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 2px !important;
+      font-size: 11px !important;
+      font-weight: 800 !important;
+      line-height: 1.15 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      box-sizing: border-box !important;
+    }
+    #drawerMenu .quick-bar .icon-btn .qb-ico,
+    #drawerMenu .quick-bar .mute-btn .qb-ico {
+      font-size: 17px !important;
+      line-height: 1 !important;
+    }
+    #drawerMenu .selector-row {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 7px !important;
+      background: rgba(15, 23, 42, 0.52) !important;
+      border: 1px solid rgba(148, 163, 184, 0.2) !important;
+      border-radius: 12px !important;
+      padding: 9px 10px !important;
+      margin: 0 !important;
+    }
+    #drawerMenu .selector-label {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      text-align: left !important;
+      font-size: 11px !important;
+      font-weight: 900 !important;
+      letter-spacing: 0.6px !important;
+      text-transform: uppercase !important;
+      color: #7dd3fc !important;
+      min-width: 0 !important;
+      width: auto !important;
+    }
+    #drawerMenu .chip-group {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: flex-start !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    #drawerMenu .chip {
+      padding: 6px 10px !important;
+      font-size: 12px !important;
+      border-radius: 999px !important;
+      flex: 0 0 auto !important;
+    }
+    #drawerMenu .vol-row-inner {
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      width: 100% !important;
+    }
+    #drawerMenu .vol-slider {
+      flex: 1 !important;
+      width: auto !important;
+    }
+    #drawerMenu .eco-toggle-row {
+      margin: 0 !important;
+      padding: 10px 12px !important;
+      border-radius: 12px !important;
+      background: rgba(15, 23, 42, 0.52) !important;
+      border: 1px solid rgba(250, 204, 21, 0.28) !important;
+    }
+    #drawerMenu #missionsCard {
+      margin: 0 !important;
+      padding: 10px 12px !important;
+      border-radius: 12px !important;
+    }
+
   </style>
   <meta name="theme-color" content="#0e3a6e">
   <meta name="mobile-web-app-capable" content="yes">
@@ -2097,15 +2231,15 @@
       </div>
       <div class="quick-bar" aria-label="Atalhos rápidos">
         <span class="net-pill online" id="netStatusPill" title="Status de conexão">🟢 Online</span>
-        <button class="icon-btn" id="tutorialBtn" type="button" title="Como jogar">❓ Ajuda</button>
-        <button class="icon-btn" id="inviteHeaderBtn" type="button" title="Sala 4 jogadores">⚔️ Sala 4P</button>
-        <button class="icon-btn" id="musicBtn" type="button" title="Música">🎵 Música</button>
-        <button class="mute-btn" id="muteBtn" type="button" title="Som">🔊 Som</button>
-        <button class="icon-btn" id="fullscreenBtn" type="button" title="Tela cheia">⛶ Tela</button>
-        <button class="icon-btn" id="installBtn" type="button" title="Baixar app">📲 App</button>
-        <button class="icon-btn" id="voiceToggleBtn" type="button" title="Voz do Galguinho">🗣️ Voz: ON</button>
-        <button class="icon-btn" id="menuHomeBtn" type="button" title="Voltar ao Menu Inicial">🏠 Início</button>
-        <button class="icon-btn" id="menuExitBtn" type="button" title="Sair do jogo" style="color:#fca5a5;">🚪 Sair</button>
+        <button class="icon-btn" id="tutorialBtn" type="button" title="Como jogar"><span class="qb-ico">❓</span><span>Ajuda</span></button>
+        <button class="icon-btn" id="inviteHeaderBtn" type="button" title="Sala 4 jogadores"><span class="qb-ico">⚔️</span><span>Sala 4P</span></button>
+        <button class="icon-btn" id="musicBtn" type="button" title="Música"><span class="qb-ico">🎵</span><span>Música</span></button>
+        <button class="mute-btn" id="muteBtn" type="button" title="Som"><span class="qb-ico">🔊</span><span>Som</span></button>
+        <button class="icon-btn" id="fullscreenBtn" type="button" title="Tela cheia"><span class="qb-ico">⛶</span><span>Tela</span></button>
+        <button class="icon-btn" id="installBtn" type="button" title="Baixar app"><span class="qb-ico">📲</span><span>App</span></button>
+        <button class="icon-btn" id="voiceToggleBtn" type="button" title="Voz do Galguinho"><span class="qb-ico">🗣️</span><span>Voz</span></button>
+        <button class="icon-btn" id="menuHomeBtn" type="button" title="Voltar ao Menu Inicial"><span class="qb-ico">🏠</span><span>Início</span></button>
+        <button class="icon-btn" id="menuExitBtn" type="button" title="Sair do jogo" style="color:#fca5a5;"><span class="qb-ico">🚪</span><span>Sair</span></button>
       </div>
       <div class="selector-row">
         <span class="selector-label">Cenário</span>
@@ -2155,7 +2289,7 @@
       </div>
 
       <div class="eco-toggle-row">
-        <span>🔋 <strong>Economia de dados móveis</strong> (cache offline + menos envio online)</span>
+        <span>🔋 <strong>Economia de dados</strong><br><small style="color:#94a3b8;font-weight:600;">Cache offline e menos envio online</small></span>
         <input type="checkbox" id="dataSaverToggle" aria-label="Ativar economia de dados móveis">
       </div>
       <div id="missionsCard" style="margin-top:8px;background:rgba(15,23,42,0.58);border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:8px 10px;font-size:12px;color:#e2e8f0;">
