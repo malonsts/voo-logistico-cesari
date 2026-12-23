@@ -4961,31 +4961,121 @@
       renderRoster();
     }
 
-    function hostRoom() {
+    const PEER_NS = "cesari-voo-galgo-";
+    const PEER_CONFIG = {
+      debug: 0,
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" },
+          { urls: "stun:stun3.l.google.com:19302" }
+        ]
+      }
+    };
+    let joinRetryTimer = null;
+
+    function normalizeRoomCode(raw) {
+      let s = (raw || "").trim();
+      if (!s) return "";
+      // Aceita colar o link completo do WhatsApp (?sala=GALGO-1234)
+      const mUrl = s.match(/[?&]sala=([^&#]+)/i);
+      if (mUrl) {
+        try { s = decodeURIComponent(mUrl[1]); } catch (e) { s = mUrl[1]; }
+      }
+      s = s.toUpperCase().replace(/\s+/g, "-").replace(/[^A-Z0-9-]/g, "");
+      // Aceita digitar apenas os 4 números (ex.: 5765 -> GALGO-5765)
+      if (/^\d{4,6}$/.test(s)) s = "GALGO-" + s;
+      else if (/^GALGO\d{4,6}$/.test(s)) s = "GALGO-" + s.slice(5);
+      return s;
+    }
+
+    function codeToPeerId(code) {
+      return PEER_NS + code.toLowerCase();
+    }
+
+    function clearJoinRetry() {
+      if (joinRetryTimer) { clearTimeout(joinRetryTimer); joinRetryTimer = null; }
+    }
+
+    function hostRoom(forcedCode) {
+      clearJoinRetry();
+      if (!navigator.onLine) {
+        setMpStatus("📴 Sem internet. Conecte-se para criar uma sala.");
+        return;
+      }
       if (typeof Peer === "undefined") {
-        setMpStatus("⚠️ Sem conexão online para campeonato agora.");
+        if (typeof window.loadPeerJsOnDemand === "function") {
+          setMpStatus("⏳ Conectando servidor online...");
+          window.loadPeerJsOnDemand().then(() => hostRoom(forcedCode)).catch(() => {
+            setMpStatus("⚠️ Falha ao carregar módulo online. Tente novamente.");
+          });
+        } else {
+          setMpStatus("⚠️ Sem conexão online para campeonato agora.");
+        }
         return;
       }
       if (peerInstance) { try { peerInstance.destroy(); } catch (e) {} }
       connections.clear(); peersState.clear();
       isHost = true;
-      currentRoomCode = genRoomCode();
-      myPeerId = currentRoomCode;
+      currentRoomCode = normalizeRoomCode(forcedCode) || genRoomCode();
+      const targetId = codeToPeerId(currentRoomCode);
+      myPeerId = targetId;
       if (mpRoomCodeEl) mpRoomCodeEl.textContent = currentRoomCode;
-      setMpStatus("⏳ Aguardando até 3 amigos entrarem (1/4)...");
-      peerInstance = new Peer(currentRoomCode);
+      setMpStatus("⏳ Abrindo sala " + currentRoomCode + "...");
+      try {
+        peerInstance = new Peer(targetId, PEER_CONFIG);
+      } catch (e) {
+        setMpStatus("⚠️ Não foi possível iniciar a sala. Tente novamente.");
+        return;
+      }
+      peerInstance.on("open", (id) => {
+        myPeerId = id;
+        setMpStatus("🟢 Sala " + currentRoomCode + " PRONTA! Envie o link (1/" + MAX_PLAYERS + ")");
+        renderRoster();
+      });
       peerInstance.on("connection", (conn) => setupConnection(conn));
-      peerInstance.on("error", () => setMpStatus("⚠️ Não foi possível conectar. Tente novamente."));
+      peerInstance.on("disconnected", () => {
+        if (peerInstance && !peerInstance.destroyed) {
+          setMpStatus("🔄 Reconectando à sala...");
+          try { peerInstance.reconnect(); } catch (e) {}
+        }
+      });
+      peerInstance.on("error", (err) => {
+        const t = (err && err.type) || "";
+        if (t === "unavailable-id") {
+          // Código em uso no servidor -> gera outro automaticamente!
+          setMpStatus("🔄 Código ocupado, criando nova sala...");
+          setTimeout(() => hostRoom(), 300);
+        } else if (t === "network" || t === "server-error") {
+          setMpStatus("⚠️ Oscilação de rede. Tentando reconectar...");
+        } else {
+          setMpStatus("⚠️ Erro ao abrir sala. Toque em Enviar no WhatsApp ou reabra.");
+        }
+      });
       renderRoster();
     }
 
-    function joinRoom(code) {
-      const clean = (code || "").trim().toUpperCase();
-      if (!clean) return;
+    function joinRoom(code, attempt = 1) {
+      clearJoinRetry();
+      const clean = normalizeRoomCode(code);
+      if (!clean) {
+        setMpStatus("⚠️ Digite os 4 números da sala (ex.: 5765).");
+        return;
+      }
+      // NÃO deixa o dono da sala destruir a própria sala!
+      if (isHost && peerInstance && !peerInstance.destroyed && clean === currentRoomCode) {
+        setMpStatus("🟢 Você já criou a sala " + currentRoomCode + "! Envie o link para seus amigos entrarem.");
+        return;
+      }
+      if (!navigator.onLine) {
+        setMpStatus("📴 Sem internet para entrar na sala.");
+        return;
+      }
       if (typeof Peer === "undefined") {
         if (typeof window.loadPeerJsOnDemand === "function") {
-          setMpStatus("⏳ Carregando módulo online...");
-          window.loadPeerJsOnDemand().then(() => joinRoom(clean)).catch(() => {
+          setMpStatus("⏳ Conectando servidor online...");
+          window.loadPeerJsOnDemand().then(() => joinRoom(clean, 1)).catch(() => {
             setMpStatus("⚠️ Sem conexão online agora.");
           });
         } else {
@@ -4993,19 +5083,78 @@
         }
         return;
       }
-      if (peerInstance) { try { peerInstance.destroy(); } catch (e) {} }
+      if (joinCodeInput) joinCodeInput.value = clean;
+      if (peerInstance && attempt === 1) { try { peerInstance.destroy(); } catch (e) {} }
       connections.clear(); peersState.clear();
       isHost = false;
       currentRoomCode = clean;
+      const targetPeerId = codeToPeerId(clean);
       if (mpRoomCodeEl) mpRoomCodeEl.textContent = currentRoomCode;
-      setMpStatus("🔄 Entrando na sala...");
-      peerInstance = new Peer();
+      setMpStatus(attempt === 1 ? "🔄 Conectando à sala " + clean + "..." : "🔄 Tentando conectar (" + attempt + "/3)...");
+
+      const openConn = () => {
+        if (!peerInstance || peerInstance.destroyed) return;
+        const conn = peerInstance.connect(targetPeerId, { reliable: true, serialization: "json" });
+        if (!conn) return;
+        let opened = false;
+        conn.on("open", () => {
+          opened = true;
+          clearJoinRetry();
+          setMpStatus("✅ Conectado à sala " + clean + "!");
+        });
+        conn.on("error", () => {
+          if (!opened && attempt < 3) {
+            joinRetryTimer = setTimeout(() => joinRoom(clean, attempt + 1), 1200);
+          }
+        });
+        setupConnection(conn);
+        // Se em 4s não abrir, tenta de novo automaticamente
+        joinRetryTimer = setTimeout(() => {
+          if (!opened && connections.size === 0) {
+            if (attempt < 3) {
+              joinRoom(clean, attempt + 1);
+            } else {
+              setMpStatus("⚠️ Sala " + clean + " não respondeu. Confira se quem criou está com a sala aberta.");
+            }
+          }
+        }, 4200);
+      };
+
+      if (attempt > 1 && peerInstance && peerInstance.open) {
+        openConn();
+        return;
+      }
+
+      try {
+        peerInstance = new Peer(PEER_CONFIG);
+      } catch (e) {
+        setMpStatus("⚠️ Erro ao conectar. Tente novamente.");
+        return;
+      }
       peerInstance.on("open", (id) => {
         myPeerId = id;
-        const conn = peerInstance.connect(clean);
-        setupConnection(conn);
+        openConn();
       });
-      peerInstance.on("error", () => setMpStatus("⚠️ Sala não encontrada. Confira o código."));
+      peerInstance.on("disconnected", () => {
+        if (peerInstance && !peerInstance.destroyed) {
+          try { peerInstance.reconnect(); } catch (e) {}
+        }
+      });
+      peerInstance.on("error", (err) => {
+        const t = (err && err.type) || "";
+        if (t === "peer-unavailable") {
+          if (attempt < 3) {
+            clearJoinRetry();
+            joinRetryTimer = setTimeout(() => joinRoom(clean, attempt + 1), 1200);
+          } else {
+            setMpStatus("⚠️ Sala " + clean + " não encontrada. Peça para o amigo manter a tela da sala aberta.");
+          }
+        } else if (t === "network" || t === "server-error") {
+          setMpStatus("⚠️ Rede instável. Tente novamente em instantes.");
+        } else {
+          setMpStatus("⚠️ Não foi possível conectar na sala " + clean + ".");
+        }
+      });
     }
 
     window.drawFriendGhost = function() {
