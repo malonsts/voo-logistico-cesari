@@ -1,5 +1,5 @@
 // Mude o número abaixo (v1 -> v2 -> v3) toda vez que subir uma atualização!
-const APP_VERSION = "v30";
+const APP_VERSION = "v53";
 const CACHE_NAME = "voo-cesari-" + APP_VERSION;
 const FILES_TO_CACHE = [
   "./",
