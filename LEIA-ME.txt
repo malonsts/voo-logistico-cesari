@@ -1,12 +1,12 @@
-VOO DO GALGUINHO — v53 (PWA para iPhone e Android)
+VOO DO GALGUINHO — v55 (PWA para iPhone e Android)
 =================================================
 Conteudo desta pasta:
 - index.html      -> O jogo completo (com aviso de nova versao)
 - manifest.json   -> Configura nome, orientacao automatica e icone no celular
-- sw.js           -> Faz o jogo funcionar offline e detectar atualizacoes (v53)
+- sw.js           -> Faz o jogo funcionar offline e detectar atualizacoes (v55)
 - icon-192.png    -> Icone do aplicativo (192x192)
 - icon-512.png    -> Icone do aplicativo (512x512)
 
 COMO PUBLICAR E ATUALIZAR:
 1. Suba os arquivos desta pasta no repositorio voodogalguinho do GitHub Pages.
-2. Quem ja tiver o app instalado vera o banner amarelo para atualizar para a v53.
+2. Quem ja tiver o app instalado vera o banner amarelo para atualizar para a v55.
